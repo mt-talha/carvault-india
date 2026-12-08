@@ -1,0 +1,11 @@
+myenv/
+.git/
+__pycache__/
+*.pyc
+frontend/node_modules/
+frontend/.next/
+frontend/.env.local
+data/logs/
+data/etl_report.json
+data/listings.json
+*.docx

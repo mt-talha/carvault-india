@@ -1,0 +1,35 @@
+# Python
+myenv/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+npm-debug.log*
+
+# Environment & Secrets
+.env
+.env.*
+frontend/.env.local
+
+# Runtime Data & Logs
+data/inventory.db
+data/inventory.db-wal
+data/inventory.db-shm
+data/listings.json
+data/etl_report.json
+data/logs/
+*.log
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

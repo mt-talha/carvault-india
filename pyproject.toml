@@ -1,0 +1,32 @@
+[project]
+name = "carvault-india"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+exclude = ["frontend", "data", ".venv", "myenv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 18
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+include = ["backend", "crawlers", "etl.py", "scripts"]
+exclude = ["frontend", "data", ".venv", "myenv"]
+reportMissingModuleSource = false
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["test_*.py"]
+addopts = "-v"
+
+[tool.bandit]
+exclude_dirs = ["frontend", "data", "test_etl.py", "test_backend.py"]
+skips = ["B101", "B110", "B608"]

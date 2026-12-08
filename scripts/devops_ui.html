@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CarVault Local DevOps Console</title>
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --surface: #ffffff;
+      --border: #e2ddd2;
+      --border-strong: #cbc4b6;
+      --ink: #141619;
+      --muted: #5c6370;
+      --accent: #c94624;
+      --accent-soft: #fdece6;
+      --green: #0e7a48;
+      --green-soft: #e6f5ed;
+      --amber: #9a5b00;
+      --amber-soft: #fff4df;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .mono { font-family: var(--mono); }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .pill.ok { background: var(--green-soft); color: var(--green); border-color: #b7e2cb; }
+    .pill.warn { background: var(--amber-soft); color: var(--amber); border-color: #f3d69d; }
+    main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 48px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .kpi .label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .val { font-size: 22px; font-weight: 800; margin-top: 4px; font-family: var(--mono); }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .alert {
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border: 1px solid;
+    }
+    .alert.warn { background: var(--amber-soft); border-color: #eac77f; color: #5c3700; }
+    .alert.ok { background: var(--green-soft); border-color: #b7e2cb; color: #0a5632; }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(380px, 470px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(20, 22, 25, 0.04);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin: 14px 0 7px;
+    }
+    .btn {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn.danger { background: #a8201a; border-color: #a8201a; color: #fff; }
+    .btn.sm { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    select, input[type="number"] {
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+    .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 12.5px; margin-top: 6px; }
+    .checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
+    .terminal {
+      background: #141619;
+      color: #e6e3da;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      height: 360px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: none;
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--ink); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>CarVault Local DevOps Console</h1>
+    <span class="pill" id="gw-pill">Gateway :17000</span>
+    <span id="docker-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></span>
+  </div>
+  <div class="btn-row">
+    <a class="btn sm" href="http://127.0.0.1:5050" target="_blank" rel="noreferrer">Open Local Showroom (:5050)</a>
+    <button class="btn sm" onclick="checkProd()">Check Prod Server</button>
+    <button class="btn sm dark" onclick="refreshOverview()">Refresh Audit</button>
+  </div>
+</header>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div id="drift-banner"></div>
+
+  <div class="grid">
+    <!-- Left Controls -->
+    <div class="card">
+      <h2>1-Click Pipeline & Deployment</h2>
+
+      <div class="section-title">Quick Presets</div>
+      <div class="btn-row">
+        <button class="btn sm" onclick="applyPreset('full')">Full 15-Site Pipeline</button>
+        <button class="btn sm" onclick="applyPreset('local_only')">Local Showrooms Only</button>
+        <button class="btn sm" onclick="applyPreset('aggregators')">Spinny + Cars24</button>
+        <button class="btn sm" onclick="applyPreset('fast_sample')">Fast Smoke (limit 5)</button>
+      </div>
+
+      <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Dealer Modules (<span id="site-count">0</span>/15)</span>
+        <span style="display:flex;gap:6px;">
+          <a href="#" onclick="selectSites('all');return false;" style="color:var(--accent);font-weight:700;text-decoration:none;">All</a>
+          <a href="#" onclick="selectSites('none');return false;" style="color:var(--muted);font-weight:700;text-decoration:none;">None</a>
+        </span>
+      </div>
+      <div class="chips" id="site-chips"></div>
+
+      <div class="section-title">Crawl & Normalization Options</div>
+      <div class="form-grid">
+        <label class="field">
+          Execution Target
+          <select id="opt-mode">
+            <option value="auto">Auto (Docker preferred)</option>
+            <option value="docker">Docker (carvault_backend)</option>
+            <option value="local">Local Python (:5433)</option>
+          </select>
+        </label>
+        <label class="field">
+          Detail Limit / Site
+          <select id="opt-detail-limit">
+            <option value="">Unlimited (Full VDP)</option>
+            <option value="5">5 cars / site</option>
+            <option value="10">10 cars / site</option>
+            <option value="25">25 cars / site</option>
+            <option value="50">50 cars / site</option>
+          </select>
+        </label>
+        <label class="field">
+          Parallel Workers
+          <select id="opt-workers">
+            <option value="8" selected>8 workers</option>
+            <option value="4">4 workers</option>
+            <option value="6">6 workers</option>
+            <option value="12">12 workers</option>
+          </select>
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="opt-crawl" checked /> Run ETL Crawl</label>
+        <label><input type="checkbox" id="opt-mileage" checked /> Incremental AI Mileage (3.8 Flash)</label>
+        <label><input type="checkbox" id="opt-refresh-ai" /> Force refresh all AI mileage</label>
+        <label><input type="checkbox" id="opt-index" checked /> Rebuild PG Search & Deal Index</label>
+        <label><input type="checkbox" id="opt-hard-delete" /> Hard-delete removed rows</label>
+        <label><input type="checkbox" id="opt-prune-db" /> Prune inventory DB before crawl</label>
+        <label><input type="checkbox" id="opt-prune-sessions" /> Also wipe chats/shortlists on prune</label>
+        <label><input type="checkbox" id="opt-clear-mileage" /> Clear mileage cache on prune</label>
+      </div>
+
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn primary" style="flex:1;" onclick="runConfiguredReingest()">Run Configured Re-Ingest</button>
+        <button class="btn" onclick="launchJob('mileage_ai', {mode: document.getElementById('opt-mode').value, skip_index: false, refresh_ai: document.getElementById('opt-refresh-ai').checked})">AI Mileage + Index</button>
+        <button class="btn" onclick="launchJob('rebuild_index', {mode: document.getElementById('opt-mode').value})">Rebuild Index</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn danger" style="flex:1;" onclick="runPruneAndFlow()">Prune DB & Run Full Flow Again</button>
+        <button class="btn sm" onclick="runPruneOnly()" style="color:#a8201a;border-color:#e0b2af;">Prune DB Only</button>
+      </div>
+
+      <div class="section-title">Server Deployment & Containers (deploy@your-server-ip)</div>
+      <div class="btn-row">
+        <button class="btn green" style="flex:1;" onclick="launchJob('deploy_with_db', {})">Deploy Code + PostgreSQL DB</button>
+        <button class="btn dark" onclick="launchJob('deploy_code', {})">Deploy Code Only</button>
+        <button class="btn" onclick="launchJob('deploy_db_only', {})">Push DB Snapshot Only</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn sm" onclick="launchJob('deploy_code', {service:'backend'})">Deploy Backend Only</button>
+        <button class="btn sm" onclick="launchJob('deploy_code', {service:'frontend'})">Deploy Frontend Only</button>
+        <button class="btn sm" onclick="launchJob('docker_up_local', {})">Docker Up Local</button>
+        <button class="btn sm" onclick="launchJob('run_tests', {})">Run 24 Unit/API Tests</button>
+      </div>
+    </div>
+
+    <!-- Right Terminal & Inspection -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0;" id="job-title">Job Terminal</h2>
+            <div class="mono" style="font-size:11.5px;color:var(--muted);" id="job-cmd">Idle — select an action on the left</div>
+          </div>
+          <div class="btn-row">
+            <span class="pill" id="job-status-pill">idle</span>
+            <button class="btn sm" id="stop-btn" onclick="stopActiveJob()" disabled>Stop (SIGTERM)</button>
+            <button class="btn sm" onclick="document.getElementById('terminal').textContent=''">Clear</button>
+          </div>
+        </div>
+        <div class="terminal" id="terminal">Ready. Click "Run Configured Re-Ingest", "AI Mileage + Index", or "Deploy Code + PostgreSQL DB".</div>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('drift', this)">New Models & AI Gaps</button>
+          <button class="tab" onclick="switchTab('sites', this)">15-Site Telemetry</button>
+          <button class="tab" onclick="switchTab('prod', this)">Prod Server</button>
+          <button class="tab" onclick="switchTab('jobs', this)">Recent Jobs</button>
+        </div>
+        <div id="tab-content">Loading inventory audit…</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+let state = {
+  overview: null,
+  prod: null,
+  selectedSites: new Set(),
+  aggregators: new Set(['spinny', 'cars24']),
+  allSites: [],
+  activeTab: 'drift',
+  currentJobId: null,
+  es: null,
+};
+
+function fmtNum(n) { return n == null ? '—' : Number(n).toLocaleString('en-IN'); }
+
+function renderSiteChips() {
+  const wrap = document.getElementById('site-chips');
+  const countEl = document.getElementById('site-count');
+  countEl.textContent = state.selectedSites.size;
+  wrap.innerHTML = state.allSites.map((s) => {
+    const sel = state.selectedSites.has(s) ? 'selected' : '';
+    return `<span class="chip ${sel}" onclick="toggleSite('${s}')">${s}</span>`;
+  }).join('');
+}
+
+function toggleSite(s) {
+  if (state.selectedSites.has(s)) state.selectedSites.delete(s);
+  else state.selectedSites.add(s);
+  renderSiteChips();
+}
+
+function selectSites(mode) {
+  if (mode === 'all') state.selectedSites = new Set(state.allSites);
+  else if (mode === 'none') state.selectedSites = new Set();
+  else if (mode === 'aggregators') state.selectedSites = new Set(state.allSites.filter(s => state.aggregators.has(s)));
+  else if (mode === 'local') state.selectedSites = new Set(state.allSites.filter(s => !state.aggregators.has(s)));
+  renderSiteChips();
+}
+
+function applyPreset(name) {
+  document.getElementById('opt-crawl').checked = true;
+  document.getElementById('opt-mileage').checked = true;
+  document.getElementById('opt-index').checked = true;
+  document.getElementById('opt-hard-delete').checked = false;
+  if (name === 'full') {
+    selectSites('all');
+    document.getElementById('opt-detail-limit').value = '';
+  } else if (name === 'local_only') {
+    selectSites('local');
+    document.getElementById('opt-detail-limit').value = '';
+  } else if (name === 'aggregators') {
+    selectSites('aggregators');
+    document.getElementById('opt-detail-limit').value = '';
+  } else if (name === 'fast_sample') {
+    selectSites('all');
+    document.getElementById('opt-detail-limit').value = '5';
+  }
+}
+
+function renderOverview() {
+  const ov = state.overview;
+  if (!ov) return;
+  const gw = document.getElementById('gw-pill');
+  gw.textContent = ov.gateway_up ? 'Gateway :17000 UP' : 'Gateway :17000 DOWN';
+  gw.className = 'pill ' + (ov.gateway_up ? 'ok' : 'warn');
+
+  const dp = document.getElementById('docker-pills');
+  dp.innerHTML = (ov.docker || []).map(c => {
+    const ok = c.state === 'running';
+    return `<span class="pill ${ok ? 'ok' : 'warn'}">${c.service}: ${c.health || c.state}</span>`;
+  }).join('');
+
+  const audit = ov.audit || {};
+  const s = audit.summary || {};
+  const lr = audit.last_run || {};
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><div class="label">Total Indexed</div><div class="val">${fmtNum(s.total_indexed)}</div><div class="sub">${fmtNum(s.active_sellable_reserved)} sellable/reserved</div></div>
+    <div class="kpi"><div class="label">Efficiency Coverage</div><div class="val">${s.efficiency_pct ?? 0}%</div><div class="sub">${fmtNum(s.missing_efficiency_active)} active missing · ${audit.reference_keys?.fallback ?? 0} ref keys</div></div>
+    <div class="kpi"><div class="label">Deal Valuations</div><div class="val">${fmtNum(s.great_deals)}</div><div class="sub">Great Deals · ${fmtNum(s.price_drops)} drops</div></div>
+    <div class="kpi"><div class="label">Null Fields (Active)</div><div class="val">${(s.null_body_type || 0) + (s.null_fuel || 0)}</div><div class="sub">Body: ${s.null_body_type ?? 0} · Fuel: ${s.null_fuel ?? 0} · Trans: ${s.null_transmission ?? 0}</div></div>
+    <div class="kpi"><div class="label">Last ETL Run</div><div class="val">${lr.run_id ? '#' + lr.run_id : '—'}</div><div class="sub">${lr.status || 'never'} · ${lr.finished_at ? lr.finished_at.slice(0,19).replace('T',' ') : ''}</div></div>
+  `;
+
+  const newModels = audit.unmapped_not_in_reference || [];
+  const nullBody = audit.unmapped_body_models || [];
+  const banner = document.getElementById('drift-banner');
+  if (!audit.ok) {
+    banner.innerHTML = `<div class="alert warn"><div><strong>Database not indexed yet:</strong> ${audit.error || 'Run initial ETL crawl'}</div><button class="btn primary sm" onclick="runConfiguredReingest()">Run Initial Crawl</button></div>`;
+  } else if (audit.needs_ai_reingest) {
+    const preview = newModels.slice(0, 6).map(m => `${m.make} ${m.model} (${m.fuel}: ${m.count})`).join(', ');
+    banner.innerHTML = `
+      <div class="alert warn">
+        <div>
+          <strong>AI Re-Ingestion Recommended: ${newModels.length} new (make, model, fuel) tuple(s) not yet in <code>mileage_reference.json</code>!</strong>
+          <div style="font-size:12.5px;margin-top:3px;">${preview}${newModels.length > 6 ? ' …' : ''}</div>
+        </div>
+        <button class="btn primary" onclick="launchJob('mileage_ai', {mode: document.getElementById('opt-mode').value, skip_index: false})">Run AI Mileage Extraction + Rebuild Index</button>
+      </div>`;
+  } else {
+    banner.innerHTML = `
+      <div class="alert ok">
+        <div>
+          <strong>All crawled models are covered in <code>mileage_reference.json</code></strong> (${audit.reference_keys?.fallback ?? 0} fallback / ${audit.reference_keys?.exact ?? 0} exact keys; ${nullBody.length} unmapped body-type model groups).
+        </div>
+        <button class="btn sm" onclick="launchJob('mileage_ai', {mode: document.getElementById('opt-mode').value, skip_index: false, refresh_ai: true})">Force Refresh AI Mileage</button>
+      </div>`;
+  }
+
+  renderTab();
+}
+
+function switchTab(tab, el) {
+  state.activeTab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderTab();
+}
+
+function renderTab() {
+  const el = document.getElementById('tab-content');
+  const audit = state.overview?.audit || {};
+  if (state.activeTab === 'drift') {
+    const newRefs = audit.unmapped_not_in_reference || [];
+    const evalNull = audit.evaluated_no_arai || [];
+    const missEff = audit.missing_efficiency_models || [];
+    const nullBody = audit.unmapped_body_models || [];
+    const nullFuel = audit.unmapped_fuel_samples || [];
+    el.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div>
+          <h3 style="margin:0 0 8px;font-size:13.5px;">Untested New Models Not Yet Evaluated (${newRefs.length})</h3>
+          ${newRefs.length === 0 ? '<div style="color:var(--muted);font-size:12.5px;">0 — all active (make, model, fuel) tuples have already been evaluated by Gemini 3.7 Flash.</div>' : `
+            <table><thead><tr><th>Model</th><th>Fuel</th><th>Cars</th></tr></thead><tbody>
+              ${newRefs.slice(0, 20).map(m => `<tr><td>${m.make} ${m.model}</td><td class="mono">${m.fuel}</td><td class="mono">${m.count}</td></tr>`).join('')}
+            </tbody></table>`}
+          <h3 style="margin:14px 0 8px;font-size:13.5px;">Evaluated — No Factory ARAI (${evalNull.length})</h3>
+          ${evalNull.length === 0 ? '<div style="color:var(--muted);font-size:12.5px;">None.</div>' : `
+            <table><thead><tr><th>Model</th><th>Fuel</th><th>Cars</th></tr></thead><tbody>
+              ${evalNull.slice(0, 15).map(m => `<tr><td>${m.make} ${m.model}</td><td class="mono">${m.fuel}</td><td class="mono">${m.missing_eff_count}/${m.count}</td></tr>`).join('')}
+            </tbody></table>`}
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px;font-size:13.5px;">Unmapped Body Type Groups (${nullBody.length})</h3>
+          ${nullBody.length === 0 ? '<div style="color:var(--muted);font-size:12.5px;">0 active rows missing body type.</div>' : `
+            <table><thead><tr><th>Make / Model</th><th>Sample Title</th><th>Cnt</th></tr></thead><tbody>
+              ${nullBody.map(b => `<tr><td>${b.make || '—'} ${b.model || ''}</td><td>${b.sample_title}</td><td class="mono">${b.cnt}</td></tr>`).join('')}
+            </tbody></table>`}
+          <h3 style="margin:14px 0 8px;font-size:13.5px;">Unmapped Fuel Samples (${nullFuel.length})</h3>
+          ${nullFuel.length === 0 ? '<div style="color:var(--muted);font-size:12.5px;">0 active rows missing fuel type.</div>' : `
+            <table><thead><tr><th>Source</th><th>Title</th></tr></thead><tbody>
+              ${nullFuel.map(f => `<tr><td class="mono">${f.source}:${f.listing_id}</td><td>${f.title}</td></tr>`).join('')}
+            </tbody></table>`}
+        </div>
+      </div>`;
+  } else if (state.activeTab === 'sites') {
+    const breakdown = audit.source_breakdown || [];
+    const runsBySite = {};
+    (audit.site_status || []).forEach(r => { runsBySite[r.site] = r; });
+    el.innerHTML = `
+      <table>
+        <thead><tr><th>Source</th><th>Tier</th><th>Active</th><th>Eff. Mapped</th><th>Great Deals</th><th>Last Status</th><th>Detail Errs</th></tr></thead>
+        <tbody>
+          ${breakdown.map(b => {
+            const sr = runsBySite[b.source] || {};
+            return `<tr>
+              <td class="mono"><strong>${b.source}</strong></td>
+              <td>${b.dealer_type}</td>
+              <td class="mono">${fmtNum(b.active_count)}</td>
+              <td class="mono">${fmtNum(b.eff_count)}</td>
+              <td class="mono">${fmtNum(b.great_deal_count)}</td>
+              <td><span class="pill ${sr.status === 'success' ? 'ok' : (sr.status ? 'warn' : '')}">${sr.status || '—'}</span></td>
+              <td class="mono">${sr.detail_errors_count ?? 0}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  } else if (state.activeTab === 'prod') {
+    if (!state.prod) {
+      el.innerHTML = `<div style="font-size:13px;color:var(--muted);">Click <strong>Check Prod Server</strong> in the top bar to query <code>deploy@your-server-ip</code> live status.</div>`;
+    } else if (!state.prod.ok) {
+      el.innerHTML = `<div class="alert warn">${state.prod.error}</div>`;
+    } else {
+      const h = state.prod.health || {};
+      const hl = state.prod.highlights || {};
+      el.innerHTML = `
+        <div style="margin-bottom:10px;font-size:13px;">
+          <strong>${state.prod.host}</strong> · Provider: <span class="mono">${h.provider}</span> · DB: <span class="mono">${h.db_engine}</span> · Indexed: <strong class="mono">${fmtNum(h.indexed_listings)}</strong> · Great Deals: <strong class="mono">${fmtNum(hl.total_great_deals)}</strong> · Price Drops: <strong class="mono">${fmtNum(hl.total_price_drops)}</strong>
+        </div>
+        <table>
+          <thead><tr><th>Service</th><th>Container</th><th>Status</th></tr></thead>
+          <tbody>
+            ${(state.prod.containers || []).map(c => `<tr><td class="mono">${c.service}</td><td class="mono">${c.name}</td><td>${c.status}</td></tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+  } else if (state.activeTab === 'jobs') {
+    const jobs = state.overview?.recent_jobs || [];
+    el.innerHTML = jobs.length === 0
+      ? '<div style="font-size:13px;color:var(--muted);">No jobs launched yet in this DevOps session.</div>'
+      : `<table><thead><tr><th>ID</th><th>Label</th><th>Status</th><th>Exit</th><th>Command</th></tr></thead><tbody>
+          ${jobs.map(j => `<tr><td class="mono"><a href="#" onclick="attachJob('${j.job_id}','${j.label}','${j.cmd.replace(/'/g,'')}');return false;">${j.job_id}</a></td><td>${j.label}</td><td>${j.status}</td><td class="mono">${j.exit_code ?? '—'}</td><td class="mono" style="font-size:11px;">${j.cmd}</td></tr>`).join('')}
+        </tbody></table>`;
+  }
+}
+
+async function refreshOverview() {
+  const resp = await fetch('/api/overview', { cache: 'no-store' });
+  const data = await resp.json();
+  state.overview = data;
+  if (state.allSites.length === 0 && Array.isArray(data.registered_sites)) {
+    state.allSites = data.registered_sites;
+    state.aggregators = new Set(data.aggregator_sites || ['spinny', 'cars24']);
+    state.selectedSites = new Set(state.allSites);
+    renderSiteChips();
+  }
+  renderOverview();
+  if (data.active_job_id && !state.currentJobId) {
+    const j = (data.recent_jobs || []).find(x => x.job_id === data.active_job_id);
+    if (j) attachJob(j.job_id, j.label, j.cmd);
+  }
+}
+
+async function checkProd() {
+  state.activeTab = 'prod';
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab')[2].classList.add('active');
+  document.getElementById('tab-content').innerHTML = '<div style="font-size:13px;color:var(--muted);">Checking remote production containers & PostgreSQL via SSH…</div>';
+  const resp = await fetch('/api/prod-status', { cache: 'no-store' });
+  state.prod = await resp.json();
+  renderTab();
+}
+
+function runConfiguredReingest() {
+  const skipCrawl = !document.getElementById('opt-crawl').checked;
+  const skipMileage = !document.getElementById('opt-mileage').checked;
+  const skipIndex = !document.getElementById('opt-index').checked;
+  const pruneDb = document.getElementById('opt-prune-db').checked;
+  if (pruneDb && !confirm('Prune existing PostgreSQL inventory tables before running ETL?')) {
+    return;
+  }
+  launchJob('reingest_full', {
+    sites: Array.from(state.selectedSites),
+    mode: document.getElementById('opt-mode').value,
+    detail_limit: document.getElementById('opt-detail-limit').value,
+    site_workers: Number(document.getElementById('opt-workers').value || 8),
+    hard_delete: document.getElementById('opt-hard-delete').checked,
+    prune_db: pruneDb,
+    prune_sessions: document.getElementById('opt-prune-sessions').checked,
+    clear_mileage_cache: document.getElementById('opt-clear-mileage').checked,
+    refresh_ai: document.getElementById('opt-refresh-ai').checked,
+    skip_crawl: skipCrawl,
+    skip_mileage: skipMileage,
+    skip_index: skipIndex,
+  });
+}
+
+function runPruneAndFlow() {
+  const wipeSess = document.getElementById('opt-prune-sessions').checked;
+  const wipeMileage = document.getElementById('opt-clear-mileage').checked;
+  const refreshAi = document.getElementById('opt-refresh-ai').checked;
+  const msg = 'Prune all PostgreSQL inventory listings/history/runs' +
+    (wipeSess ? ' + chat sessions/shortlists' : '') +
+    (wipeMileage ? ' + mileage cache' : '') +
+    ' and immediately re-run the full Crawl -> Gemini 3.8 Flash Mileage -> PG Index flow?';
+  if (!confirm(msg)) return;
+  launchJob('prune_and_reingest', {
+    sites: Array.from(state.selectedSites),
+    mode: document.getElementById('opt-mode').value,
+    detail_limit: document.getElementById('opt-detail-limit').value,
+    site_workers: Number(document.getElementById('opt-workers').value || 8),
+    hard_delete: document.getElementById('opt-hard-delete').checked,
+    prune_db: true,
+    prune_sessions: wipeSess,
+    clear_mileage_cache: wipeMileage,
+    refresh_ai: refreshAi,
+  });
+}
+
+function runPruneOnly() {
+  const wipeSess = document.getElementById('opt-prune-sessions').checked;
+  const wipeMileage = document.getElementById('opt-clear-mileage').checked;
+  if (!confirm('Truncate PostgreSQL inventory tables right now (without starting crawl)?')) return;
+  launchJob('prune_only', {
+    mode: document.getElementById('opt-mode').value,
+    prune_sessions: wipeSess,
+    clear_mileage_cache: wipeMileage,
+  });
+}
+
+async function launchJob(action, options) {
+  const resp = await fetch('/api/jobs/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, options }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) {
+    alert(data.error || 'Failed to start job');
+    return;
+  }
+  attachJob(data.job_id, data.label, data.cmd);
+}
+
+function attachJob(jobId, label, cmd) {
+  if (state.es) { state.es.close(); state.es = null; }
+  state.currentJobId = jobId;
+  document.getElementById('job-title').textContent = label;
+  document.getElementById('job-cmd').textContent = cmd;
+  const pill = document.getElementById('job-status-pill');
+  pill.textContent = 'running';
+  pill.className = 'pill warn';
+  document.getElementById('stop-btn').disabled = false;
+  const term = document.getElementById('terminal');
+  term.textContent = '';
+
+  const es = new EventSource(`/api/jobs/${encodeURIComponent(jobId)}/stream`);
+  state.es = es;
+  es.addEventListener('line', (ev) => {
+    const d = JSON.parse(ev.data);
+    term.textContent += (term.textContent ? '\n' : '') + d.line;
+    term.scrollTop = term.scrollHeight;
+  });
+  es.addEventListener('done', (ev) => {
+    const d = JSON.parse(ev.data);
+    pill.textContent = `${d.status} (rc=${d.exit_code})`;
+    pill.className = 'pill ' + (d.status === 'completed' ? 'ok' : 'warn');
+    document.getElementById('stop-btn').disabled = true;
+    es.close();
+    state.es = null;
+    refreshOverview();
+  });
+  es.onerror = () => {
+    es.close();
+    state.es = null;
+    document.getElementById('stop-btn').disabled = true;
+    refreshOverview();
+  };
+}
+
+async function stopActiveJob() {
+  if (!state.currentJobId) return;
+  await fetch(`/api/jobs/${encodeURIComponent(state.currentJobId)}/stop`, { method: 'POST' });
+}
+
+refreshOverview();
+</script>
+</body>
+</html>
